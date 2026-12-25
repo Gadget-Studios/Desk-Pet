@@ -3,6 +3,8 @@ import cv2
 import numpy as np
 import keyboard as key
 
+img_centerx = 320
+img_centery = 240
 while True:
     try: 
         #1. Initialize webcam (1 = external camera; use 0 for built-in)
@@ -61,6 +63,23 @@ while True:
                     (0, 255, 0),
                     1,
                 )
+
+            min_dist = 999999
+            ind = 0
+            for recorded_face in recorded_faces: #Only keeps the face closest to the center
+                rcd_cx = recorded_face[4]
+                rcd_cy = recorded_face[5]
+
+                err_x = abs(img_centerx - rcd_cx)
+                err_y = abs(img_centery - rcd_cy)
+                tot_error = err_x + err_y
+                if tot_error < min_dist:
+                    min_dist = tot_error
+                    if ind != 0:
+                        recorded_faces.pop(ind - 1)
+                else:
+                    recorded_faces.pop(ind)
+
         else:
             print("No faces detected.")
     except key.is_pressed('c'):
