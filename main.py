@@ -1,0 +1,73 @@
+import os
+import cv2
+import numpy as np
+
+# 1. Initialize webcam (1 = external camera; use 0 for built-in)
+cam = cv2.VideoCapture(1)
+ret, frame = cam.read()
+cam.release()
+
+if not ret:
+    print("Failed to capture image.")
+    raise SystemExit(1)
+
+# 2. Brighten the frame with gamma correction
+gamma = 1.5  # greater than 1.0 brightens; less than 1.0 darkens
+inv_gamma = 1.0 / gamma
+table = np.array(
+    [((i / 255.0) ** inv_gamma) * 255 for i in range(256)],
+    dtype=np.uint8,
+)
+frame = cv2.LUT(frame, table)
+
+# 3. Save the brightened image
+cv2.imwrite("captured_image.png", frame)
+# Uncomment these 3 lines if you want a preview window before detection:
+# cv2.imshow("Captured", frame)
+# cv2.waitKey(0)
+# cv2.destroyWindow("Captured")
+
+# 4. Run YuNet face detection
+model_path = "face_detection_yunet_2023mar.onnx"
+if not os.path.exists(model_path):
+    raise FileNotFoundError(
+        f"Model not found at {model_path}. Download face_detection_yunet_2023mar.onnx into your Desk-Pet folder."
+    )
+
+height, width = frame.shape[:2]
+detector = cv2.FaceDetectorYN.create(
+    model=model_path,
+    config="",
+    input_size=(width, height),
+    score_threshold=0.7,
+    nms_threshold=0.3,
+    top_k=5000,
+)
+
+_, faces = detector.detect(frame)
+
+recorded_faces = []
+if faces is not None:
+    for face in faces:
+        x, y, w, h = map(int, face[:4])
+        cx = x + w // 2
+        cy = y = h // 2 
+        package = [x, y, w, h, cx, cy]
+        recorded_faces.append(package)
+        score = float(face[14])
+        cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
+        cv2.putText(
+            frame,
+            f"{score:.2f}",
+            (x, max(y - 8, 12)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            (0, 255, 0),
+            1,
+        )
+else:
+    print("No faces detected.")
+
+cv2.imshow("Face Detection", frame)
+cv2.waitKey(0)
+cv2.destroyAllWindows()
