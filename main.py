@@ -2,11 +2,16 @@ import os
 import cv2
 import numpy as np
 import keyboard as key
+import threading
+
+stop_event = threading.Event()
+key.on_press_key("c", lambda _: stop_event.set())
 
 img_centerx = 320
 img_centery = 240
-while True:
-    try: 
+
+try:
+    while not stop_event.is_set():
         #1. Initialize webcam (1 = external camera; use 0 for built-in)
         cam = cv2.VideoCapture(1)
         ret, frame = cam.read()
@@ -77,10 +82,18 @@ while True:
                     min_dist = tot_error
                     if ind != 0:
                         recorded_faces.pop(ind - 1)
+                        ind = ind - 1
                 else:
                     recorded_faces.pop(ind)
+                    ind = ind - 1
+                ind = ind + 1
 
+            print(recorded_faces)
+            print(tot_error)
         else:
             print("No faces detected.")
-    except key.is_pressed('c'):
-        break
+except Exception as e:
+    print(e)
+finally:
+    cam.release()
+    key.unhook_all()
