@@ -44,7 +44,7 @@ if faces is not None:
     for face in faces:
         x, y, w, h = map(int, face[:4])
         cx = x + w // 2
-        cy = y = h // 2 
+        cy = y + h // 2 
         package = [x, y, w, h, cx, cy]
         recorded_faces.append(package)
         score = float(face[14])
@@ -60,7 +60,3 @@ if faces is not None:
         )
 else:
     print("No faces detected.")
-
-cv2.imshow("Face Detection", frame)
-cv2.waitKey(0)
-cv2.destroyAllWindows()
