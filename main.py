@@ -20,13 +20,6 @@ table = np.array(
 )
 frame = cv2.LUT(frame, table)
 
-# 3. Save the brightened image
-cv2.imwrite("captured_image.png", frame)
-# Uncomment these 3 lines if you want a preview window before detection:
-# cv2.imshow("Captured", frame)
-# cv2.waitKey(0)
-# cv2.destroyWindow("Captured")
-
 # 4. Run YuNet face detection
 model_path = "face_detection_yunet_2023mar.onnx"
 if not os.path.exists(model_path):
