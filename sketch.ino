@@ -41,4 +41,7 @@ int calc_pet_xangle(int x) {
     return angle
 }
 
+int calc_pet_yangle(int y) {
+    angle = map(y, 0, 240, 20, 160) //Added buffer to avoid pointing straight down
+}
 
