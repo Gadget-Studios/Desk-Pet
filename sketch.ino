@@ -63,4 +63,31 @@ void setup {
     Bridge.provide("update_face", update_face);
 }
 
-
+void loop {
+    if (new_face_pos) {
+        new_face_pos = false;
+        targ_x = calc_pet_xangle(cx);
+        targ_y = calc_pet_yangle(cy);
+        if (curr_pet_xangle < targ_x) {
+            for (int i = curr_pet_xangle; i <= targ_x; i = i + 2) {
+                ServoBoard.setPWM(0, 0, angleToPulse(i));
+            }
+        } else if (curr_pet_xangle > targ_x) {
+            for (int i = curr_pet_xangle; i >= targ_x; i = i - 2) {
+                ServoBoard.setPWM(0, 0, angleToPulse(i));
+            }
+        }
+        if (curr_pet_yangle < targ_y) {
+            for (int i = curr_pet_yangle; i <= targ_y; i = i + 2) {
+                ServoBoard.setPWM(0, 0, angleToPulse(i));
+            }
+        } else if (curr_pet_yangle > targ_y) {
+            for (int i = curr_pet_yangle; i >= targ_y; i = i - 2) {
+                ServoBoard.setPWM(0, 0, angleToPulse(i));
+            }
+        }
+        curr_pet_xangle = targ_x;
+        curr_pet_yangle = targ_y;
+    }
+    delay(500);
+}
