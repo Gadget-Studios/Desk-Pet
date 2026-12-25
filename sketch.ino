@@ -35,6 +35,10 @@ int angleToPulse(int ang) {                             //gets the angle in degr
      return pulse;
 }
 
-
+int calc_pet_xangle(int x) { 
+    rev_fx = abs(x - 640) //Reverses scale so it increases the further the face gets from the pet, comment out if pet is on the left side
+    angle = map(rev_fx, 0, 640, 0, 90);
+    return angle
+}
 
 
