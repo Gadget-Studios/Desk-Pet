@@ -2,6 +2,8 @@
 #include <Adafruit_PWMServoDriver.h>
 
 Adafruit_PWMServoDriver ServoBoard = Adafruit_PWMServoDriver(0x40); //PCA9685 Init
+#define SERVOMIN  125                                                 // this is the 'minimum' pulse length count (out of 4096)
+#define SERVOMAX  625                                                 // this is the 'maximum' pulse length count (out of 4096)
 
 int x;
 int y;
@@ -15,6 +17,8 @@ final int img_centery = 240;
 
 int pet_centerx = img_centerx * 2;
 int pet_centery = img_centery;
+int curr_pet_xangle;
+int curr_pet_yangle;
 
 void update_face_pos(int nx, int ny, int nw, int nh, int ncx, int ncy) {
     x = nx;
@@ -44,4 +48,19 @@ int calc_pet_xangle(int x) {
 int calc_pet_yangle(int y) {
     angle = map(y, 0, 240, 20, 160) //Added buffer to avoid pointing straight down
 }
+
+void setup {
+    Serial.begin(9600);
+    ServoBoard.begin();
+    ServoBoard.setPWMFreq(60);
+    for (int i=0; i<2; i++){ //Zeroing
+        ServoBoard.setPWM(i, 0, angleToPulse(90) );
+    }
+    curr_pet_xangle = 90;
+    curr_pet_yangle = 90;
+    delay(1000);
+    Bridge.begin();
+    Bridge.provide("update_face", update_face);
+}
+
 
