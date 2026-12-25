@@ -4,7 +4,7 @@ import numpy as np
 import keyboard as key
 import threading
 import time
-
+import arduino.app_utils as ard #Communication with MCU
 def main():
     stop_event = threading.Event()
     key.on_press_key("c", lambda _: stop_event.set())
@@ -89,9 +89,7 @@ def main():
                         recorded_faces.pop(ind)
                         ind = ind - 1
                     ind = ind + 1
-
-                print(recorded_faces)
-                print(tot_error)
+                ard.Bridge.call("update_face_pos", x, y, w, h, cx, cy)
             else:
                 print("No faces detected.")
             time.sleep(3)
