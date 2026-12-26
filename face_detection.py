@@ -3,13 +3,12 @@ import cv2
 import numpy as np
 import keyboard as key
 import threading
-import time
 import requests as req #Communication with Arduino
 def main():
     stop_event = threading.Event()
     key.on_press_key("c", lambda _: stop_event.set())
 
-    arduino_ip = "YOUR_BOARD_IP" #Replace with board IP
+    arduino_ip = "" #Replace with board IP
     arduino_url = f"http://{arduino_ip}:5001/face"
 
     img_centerx = 320
@@ -17,38 +16,46 @@ def main():
     cam = None #Avoids error if camera never opens
 
     try:
-        #2. Brighten the frame with gamma correction
-        gamma = 1.5  # greater than 1.0 brightens; less than 1.0 darkens
-        inv_gamma = 1.0 / gamma
-        table = np.array(
-            [((i / 255.0) ** inv_gamma) * 255 for i in range(256)],
-            dtype=np.uint8,
-        )
+        target_bright = 128 #Raise if too dark, lower if too bright
+        min_gamma = 0.6 #Limits darkening in bright rooms
+        max_gamma = 2.2 #Limits noise boost in dark rooms
 
-        # 4. Run YuNet face detection
         model_path = "face_detection_yunet_2023mar.onnx"
         if not os.path.exists(model_path):
             raise FileNotFoundError(
                 f"Model not found at {model_path}. Download face_detection_yunet_2023mar.onnx into your Desk-Pet folder."
             )
-        while not stop_event.is_set():
-            #1. Initialize webcam (1 = external camera; use 0 for built-in)
-            cam = cv2.VideoCapture(1)
-            ret, frame = cam.read()
-            cam.release()
 
+        cam = cv2.VideoCapture(1) #1 = external camera; 0 = built-in
+        for _ in range(5): #Skips dark startup frames
+            cam.read()
+
+        while not stop_event.is_set():
+            for _ in range(2): #Drops stale buffered frames
+                cam.grab()
+            ret, frame = cam.read()
             if not ret:
                 print("Failed to capture image.")
                 raise SystemExit(1)
 
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            mean_bright = float(np.clip(np.mean(gray), 1.0, 254.0)) #Prevents log(0)
+            inv_gamma = np.log(target_bright / 255.0) / np.log(mean_bright / 255.0)
+            gamma = float(np.clip(1.0 / inv_gamma, min_gamma, max_gamma)) #Keeps gamma sane
+            inv_gamma = 1.0 / gamma
+            table = np.array(
+                [((i / 255.0) ** inv_gamma) * 255 for i in range(256)],
+                dtype=np.uint8,
+            )
             frame = cv2.LUT(frame, table)
+            print("Mean:", round(mean_bright), "Gamma:", round(gamma, 2)) #Helps tune target
 
             height, width = frame.shape[:2]
             detector = cv2.FaceDetectorYN.create(
                 model=model_path,
                 config="",
                 input_size=(width, height),
-                score_threshold=0.7,
+                score_threshold=0.4, #Raise to 0.6-0.7 if background triggers
                 nms_threshold=0.3,
                 top_k=5000,
             )
@@ -99,10 +106,13 @@ def main():
                     print(e)
             else:
                 print("No faces detected.")
-            time.sleep(3)
+            cv2.imshow("Desk-Pet", frame) #Shows the camera frame
+            if cv2.waitKey(2000) & 0xFF == ord("c"): #Refreshes window and replaces time.sleep
+                stop_event.set()
     except Exception as e:
         print(e)
     finally:
+        cv2.destroyAllWindows()
         if cam is not None:
             cam.release()
         key.unhook_all()
