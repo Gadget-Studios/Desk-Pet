@@ -20,6 +20,13 @@ int pet_centery = img_centery;
 int curr_pet_xangle;
 int curr_pet_yangle;
 
+const int pat_button = 2;
+int pat_button_state;
+const int led1Pin = 4;
+const int led2Pin = 5;
+
+long randNum;
+
 void update_face_pos(int nx, int ny, int nw, int nh, int ncx, int ncy) {
     x = nx;
     y = ny;
@@ -42,7 +49,7 @@ int angleToPulse(int ang) {                             //gets the angle in degr
 
 int calc_pet_xangle(int x) { 
     int rev_fx = x;
-    rev_fx = abs(x - 640); //Reverses scale so it increases the further the face gets from the pet, comment out if pet is on the left side
+    rev_fx = abs(x - 640); //Reverses scale so it decreases the further the face gets from the pet, comment out if pet is on the left side
     int angle = map(rev_fx, 0, 640, 0, 90);
     return constrain(angle, 0, 90);
 }
@@ -50,6 +57,28 @@ int calc_pet_xangle(int x) {
 int calc_pet_yangle(int y) {
     int angle = map(y, 0, 480, 20, 160); //Added buffer to avoid pointing straight down
     return constrain(angle, 20, 160);
+}
+
+void led_action1() {
+    for (i = 0; i < 5; i++) {
+        digitalWrite(led1Pin, HIGH);
+        digitalWrite(led2Pin, HIGH);
+        millis(300);
+        digitalWrite(led1Pin, LOW);
+        digitalWrite(led2Pin, LOW);
+        millis(300);
+    }
+}
+
+void led_action2() {
+    for (i = 0; i < 5; i++) {
+        digitalWrite(led1Pin, HIGH);
+        digitalWrite(led2Pin, LOW);
+        millis(300);
+        digitalWrite(led2Pin, HIGH);
+        digitalWrite(led1Pin, LOW);
+        millis(300);
+    }
 }
 
 void setup() {
@@ -64,9 +93,16 @@ void setup() {
     delay(1000);
     Bridge.begin();
     Bridge.provide("update_face_pos", update_face_pos);
+
+    pinMode(buttonPin, INPUT);
+    pinMode(led1Pin, OUTPUT);
+    pinMode(led2Pin, OUTPUT);
+
+    randomSeed(analogRead(0));
 }
 
 void loop() {
+    pat_button_state = digitalRead(pat_button);
     if (new_face_pos) {
         new_face_pos = false;
         int targ_x = calc_pet_xangle(cx);
@@ -98,5 +134,13 @@ void loop() {
         curr_pet_xangle = targ_x;
         curr_pet_yangle = targ_y;
     }
-    delay(500);
+    if (pat_button_state == HIGH) {
+        randNum = random(2);
+        if (randNum == 0) {
+            led_action1();
+        } else {
+            led_action2();
+        }
+    }
+    millis(100);
 }
